@@ -1,6 +1,7 @@
-// Prisma schema for the OJT Tracker.
-// Models are added in Sprint 1 (see PLAN.md §6).
+// Prisma schema for the OJT Tracker (see PLAN.md §6).
 // The connection URL lives in prisma.config.ts (Prisma 7+).
+// Timestamps are UTC; @db.Date columns hold Manila calendar dates.
+// Durations are integer minutes.
 
 generator client {
   provider = "prisma-client"
@@ -9,4 +10,155 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum EntrySource {
+  CLOCK
+  MANUAL
+}
+
+enum EntryStatus {
+  OPEN
+  CLOSED
+  NEEDS_FIX
+}
+
+/// NOT_STARTED = no WeeklyReport row yet.
+enum ReportStatus {
+  DRAFT
+  FINAL
+  SUBMITTED
+}
+
+enum DtrPeriodType {
+  MONTHLY
+  SEMI_MONTHLY
+}
+
+/// Single row (id = 1). Created by the /setup wizard.
+model Settings {
+  id                  Int           @id @default(1)
+  requiredHours       Int           @default(486)
+  ojtStartDate        DateTime      @db.Date
+  expectedEndDate     DateTime?     @db.Date
+  /// 1 = Mon … 7 = Sun
+  workDays            Int[]         @default([1, 2, 3, 4, 5])
+  defaultDailyMinutes Int           @default(480)
+  maxDailyMinutes     Int           @default(480)
+  countOvertime       Boolean       @default(false)
+  reportDueOffsetDays Int           @default(7)
+  dtrPeriod           DtrPeriodType @default(MONTHLY)
+  // OJT context for the AI
+  companyName         String?
+  companyOverview     String?
+  department          String?
+  roleTitle           String?
+  supervisorName      String?
+  assignment          String?
+  toolsUsed           String[]
+  extraContext        String?
+  defaultTemplateId   String?
+  updatedAt           DateTime      @updatedAt
+}
+
+model TimeEntry {
+  id           String      @id @default(cuid())
+  date         DateTime    @db.Date
+  timeIn       DateTime
+  timeOut      DateTime?
+  breakMinutes Int         @default(0)
+  minutes      Int?
+  source       EntrySource @default(CLOCK)
+  status       EntryStatus @default(OPEN)
+  note         String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([date])
+}
+
+model DailyLog {
+  id           String   @id @default(cuid())
+  date         DateTime @unique @db.Date
+  tasks        String
+  achievements String?
+  learnings    String?
+  challenges   String?
+  tools        String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ReportTemplate {
+  id       String         @id @default(cuid())
+  name     String
+  sections String[]
+  reports  WeeklyReport[]
+}
+
+model WeeklyReport {
+  id          String                @id @default(cuid())
+  weekStart   DateTime              @unique @db.Date
+  weekNumber  Int
+  templateId  String
+  template    ReportTemplate        @relation(fields: [templateId], references: [id])
+  title       String
+  /// Tiptap JSON
+  content     Json
+  status      ReportStatus          @default(DRAFT)
+  submittedAt DateTime?
+  versions    WeeklyReportVersion[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+}
+
+model WeeklyReportVersion {
+  id        String       @id @default(cuid())
+  reportId  String
+  report    WeeklyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  /// "AI" | "MANUAL_SAVE"
+  source    String
+  aiOutput  Json?
+  content   Json
+  options   Json?
+  model     String?
+  createdAt DateTime     @default(now())
+
+  @@index([reportId])
+}
+
+model DtrPeriod {
+  id        String    @id @default(cuid())
+  start     DateTime  @db.Date
+  end       DateTime  @db.Date
+  printedAt DateTime?
+  signedAt  DateTime?
+
+  @@unique([start, end])
+}
+
+model Requirement {
+  id        String    @id @default(cuid())
+  name      String
+  notes     String?
+  dueDate   DateTime? @db.Date
+  doneAt    DateTime?
+  fileUrl   String?
+  sortOrder Int       @default(0)
+}
+
+model Holiday {
+  id   String   @id @default(cuid())
+  date DateTime @unique @db.Date
+  name String
+}
+
+model AiUsage {
+  id           String   @id @default(cuid())
+  feature      String
+  inputTokens  Int?
+  outputTokens Int?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }

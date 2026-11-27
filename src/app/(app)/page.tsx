@@ -1,0 +1,62 @@
+import { Clock, Settings2 } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatInManila } from "@/lib/dates";
+import { getSettings } from "@/server/queries/settings";
+
+const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// Placeholder dashboard. The clock button arrives in Sprint 2, hours and projection in Sprint 3.
+export default async function DashboardPage() {
+  const settings = await getSettings();
+  if (!settings) return null; // the layout already redirects to /setup
+
+  const now = formatInManila(new Date(), "EEE, MMM d, yyyy · h:mm a");
+  // @db.Date values are midnight UTC; format them in UTC so the calendar date doesn't shift.
+  const formatDate = (date: Date) =>
+    date.toLocaleDateString("en-PH", { dateStyle: "medium", timeZone: "UTC" });
+
+  const rows = [
+    { label: "Start date", value: formatDate(settings.ojtStartDate) },
+    {
+      label: "Expected end",
+      value: settings.expectedEndDate ? formatDate(settings.expectedEndDate) : "Not set",
+    },
+    { label: "Required hours", value: `${settings.requiredHours} h` },
+    { label: "Work days", value: settings.workDays.map((d) => WEEKDAY_LABELS[d - 1]).join(", ") },
+    { label: "Company", value: settings.companyName ?? "Not set" },
+  ];
+
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">Manila time: {now}</p>
+
+      <Button size="lg" className="w-full" disabled>
+        <Clock />
+        Clock in (coming in Sprint 2)
+      </Button>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Your OJT</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            {rows.map((row) => (
+              <div key={row.label} className="contents">
+                <dt className="text-muted-foreground">{row.label}</dt>
+                <dd className="text-right font-medium">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
+
+      <Button variant="outline" render={<Link href="/setup" />} nativeButton={false}>
+        <Settings2 />
+        Edit setup
+      </Button>
+    </>
+  );
+}

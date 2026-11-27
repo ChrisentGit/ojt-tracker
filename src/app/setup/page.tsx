@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { SetupWizard } from "@/components/setup/setup-wizard";
+import { requireAuth } from "@/lib/auth";
+import { settingsToFormValues } from "@/lib/validations/settings";
+import { getSettings } from "@/server/queries/settings";
+
+export const metadata: Metadata = { title: "Setup · OJT Tracker" };
+
+export default async function SetupPage() {
+  await requireAuth();
+  const settings = await getSettings();
+  const isEditing = settings !== null;
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {isEditing ? "Edit OJT setup" : "Set up your OJT"}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {isEditing
+            ? "Update your dates, schedule, or company details."
+            : "Not sure about something yet? Enter your best guess. You can change it here anytime."}
+        </p>
+      </div>
+      <SetupWizard initialValues={settingsToFormValues(settings)} isEditing={isEditing} />
+    </main>
+  );
+}

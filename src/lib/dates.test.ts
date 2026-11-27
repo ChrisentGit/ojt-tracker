@@ -1,5 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { formatInManila, formatMinutes, toManilaDateString } from "@/lib/dates";
+import {
+  formatDateOnly,
+  formatInManila,
+  formatMinutes,
+  isDateOnlyString,
+  parseDateOnly,
+  toManilaDateString,
+} from "@/lib/dates";
+
+describe("date-only values (@db.Date columns)", () => {
+  it("validates real calendar dates", () => {
+    expect(isDateOnlyString("2027-01-11")).toBe(true);
+    expect(isDateOnlyString("2028-02-29")).toBe(true); // leap year
+    expect(isDateOnlyString("2027-02-29")).toBe(false);
+    expect(isDateOnlyString("2027-13-01")).toBe(false);
+    expect(isDateOnlyString("2027-1-11")).toBe(false);
+    expect(isDateOnlyString("")).toBe(false);
+  });
+
+  it("parses to midnight UTC and formats back unchanged", () => {
+    const date = parseDateOnly("2027-01-11");
+    expect(date.toISOString()).toBe("2027-01-11T00:00:00.000Z");
+    expect(formatDateOnly(date)).toBe("2027-01-11");
+  });
+
+  it("throws on invalid input", () => {
+    expect(() => parseDateOnly("2027-02-30")).toThrow(RangeError);
+  });
+});
 
 describe("formatMinutes", () => {
   it("formats whole and partial hours", () => {
