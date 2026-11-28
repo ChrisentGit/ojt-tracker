@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, House, NotebookPen, Settings } from "lucide-react";
+import { CalendarClock, FileText, House, NotebookPen, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/", label: "Home", icon: House },
   { href: "/time", label: "Time", icon: CalendarClock },
   { href: "/logs", label: "Logs", icon: NotebookPen },
+  { href: "/reports", label: "Reports", icon: FileText },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

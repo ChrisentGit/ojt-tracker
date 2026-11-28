@@ -128,3 +128,35 @@
     @apply font-sans;
   }
 }
+/* Tiptap report editor (no typography plugin; keep these scoped to the editor). */
+.tiptap > * + * {
+  margin-top: 0.75em;
+}
+.tiptap h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-top: 1.25em;
+}
+.tiptap h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-top: 1em;
+}
+.tiptap ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.tiptap ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.tiptap li + li {
+  margin-top: 0.25em;
+}
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}

@@ -116,7 +116,7 @@ model WeeklyReportVersion {
   id        String       @id @default(cuid())
   reportId  String
   report    WeeklyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  /// "AI" | "MANUAL_SAVE"
+  /// "AI" | "AI_PASTE" | "MANUAL_SAVE"
   source    String
   aiOutput  Json?
   content   Json

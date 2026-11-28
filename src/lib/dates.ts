@@ -87,3 +87,8 @@ export function manilaDateTimeToUtc(date: string, time: string): Date {
 export function manilaDayEnd(value: string): Date {
   return manilaDateTimeToUtc(addDaysToDateString(value, 1), "00:00");
 }
+
+/** Whole calendar days from `from` to `to` (both `yyyy-MM-dd`); negative if `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDateOnly(to).getTime() - parseDateOnly(from).getTime()) / 86_400_000);
+}
