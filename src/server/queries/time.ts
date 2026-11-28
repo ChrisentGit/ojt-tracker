@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { sweepStaleEntries } from "@/server/time-entries";
 
 /** Applies rule 6 once per request before anything reads time entries. */
-const ensureStaleEntriesMarked = cache(() => sweepStaleEntries(db));
+export const ensureStaleEntriesMarked = cache(() => sweepStaleEntries(db));
 
 /** The single OPEN entry (rule 5), or null. */
 export const getOpenEntry = cache(async () => {

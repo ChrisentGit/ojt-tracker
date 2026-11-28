@@ -42,4 +42,5 @@ Next.js 15 App Router · TypeScript strict · PostgreSQL · Prisma · NextAuth.j
 ## Commands
 - `npm run dev` · `npm run lint` · `npm run typecheck` · `npm test`
 - `npm run db:migrate` · `npm run db:seed` · `npm run db:studio`
+- `npm run db:seed:sample` → dev-only sample time entries (`-- --remove` deletes them)
 - `npm run hash-password -- "<password>"` → prints the bcrypt hash for `AUTH_PASSWORD_HASH`

@@ -1,22 +1,24 @@
 import { CalendarClock, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { ClockCard } from "@/components/dashboard/clock-card";
+import { HoursCard } from "@/components/dashboard/hours-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatInManila } from "@/lib/dates";
+import { getHoursSummary } from "@/server/queries/hours";
 import { getSettings } from "@/server/queries/settings";
 import { getNeedsFixEntries, getOpenEntry } from "@/server/queries/time";
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-// Hours ring, rendered/remaining and projection arrive in Sprint 3.
 export default async function DashboardPage() {
-  const [settings, openEntry, needsFix] = await Promise.all([
+  const [settings, openEntry, needsFix, hours] = await Promise.all([
     getSettings(),
     getOpenEntry(),
     getNeedsFixEntries(),
+    getHoursSummary(),
   ]);
-  if (!settings) return null; // the layout already redirects to /setup
+  if (!settings || !hours) return null; // the layout already redirects to /setup
 
   const now = formatInManila(new Date(), "EEE, MMM d, yyyy · h:mm a");
   // @db.Date values are midnight UTC; format them in UTC so the calendar date doesn't shift.
@@ -42,6 +44,8 @@ export default async function DashboardPage() {
         openSince={openEntry ? openEntry.timeIn.toISOString() : null}
         needsFixCount={needsFix.length}
       />
+
+      <HoursCard summary={hours} />
 
       <Button variant="outline" render={<Link href="/time" />} nativeButton={false}>
         <CalendarClock />

@@ -13,6 +13,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:seed": "prisma db seed",
+    "db:seed:sample": "tsx prisma/seed-sample.ts",
     "db:studio": "prisma studio",
     "db:check": "tsx scripts/db-check.ts",
     "hash-password": "tsx scripts/hash-password.ts",

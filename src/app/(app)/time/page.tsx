@@ -18,6 +18,7 @@ import {
   toManilaDateString,
   weekStartOf,
 } from "@/lib/dates";
+import { dailyTotals, sumCredited } from "@/lib/hours/compute";
 import { DEFAULT_BREAK_MINUTES } from "@/lib/hours/rules";
 import { cn } from "@/lib/utils";
 import { getSettings } from "@/server/queries/settings";
@@ -102,15 +103,24 @@ export default async function TimePage({ searchParams }: Props) {
     getNeedsFixEntries(),
   ]);
   const workDays = settings?.workDays ?? [1, 2, 3, 4, 5];
+  const totals = dailyTotals(
+    entries.map((e) => ({ date: formatDateOnly(e.date), status: e.status, minutes: e.minutes })),
+    {
+      maxDailyMinutes: settings?.maxDailyMinutes ?? 480,
+      countOvertime: settings?.countOvertime ?? false,
+    },
+  );
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = addDaysToDateString(weekStart, i);
-    const dayEntries = entries.filter((e) => formatDateOnly(e.date) === date);
-    // Raw closed minutes; the daily cap and credited hours arrive with the hours engine (Sprint 3).
-    const minutes = dayEntries.reduce((sum, e) => sum + (e.status === "CLOSED" ? (e.minutes ?? 0) : 0), 0);
-    return { date, entries: dayEntries, minutes, isWorkDay: workDays.includes(isoWeekday(date)) };
+    return {
+      date,
+      entries: entries.filter((e) => formatDateOnly(e.date) === date),
+      total: totals.get(date),
+      isWorkDay: workDays.includes(isoWeekday(date)),
+    };
   });
-  const weekMinutes = days.reduce((sum, d) => sum + d.minutes, 0);
+  const weekMinutes = sumCredited(totals.values());
 
   const weekLabel = `${formatDay(weekStart, { month: "short", day: "numeric" })} – ${formatDay(weekEnd, { month: "short", day: "numeric", year: "numeric" })}`;
 
@@ -210,9 +220,18 @@ export default async function TimePage({ searchParams }: Props) {
                 {day.date === today && <span className="ml-2 text-xs text-primary">Today</span>}
               </h2>
               <span className="text-sm tabular-nums text-muted-foreground">
-                {day.entries.length > 0 ? formatMinutes(day.minutes) : day.isWorkDay ? "No entries" : "Day off"}
+                {day.entries.length > 0
+                  ? formatMinutes(day.total?.creditedMinutes ?? 0)
+                  : day.isWorkDay
+                    ? "No entries"
+                    : "Day off"}
               </span>
             </div>
+            {day.total && day.total.overtimeMinutes > 0 && (
+              <p className="text-right text-xs text-muted-foreground">
+                +{formatMinutes(day.total.overtimeMinutes)} over the daily cap (not counted)
+              </p>
+            )}
             {day.entries.length > 0 && (
               <ul className="divide-y">
                 {day.entries.map((entry) => (
