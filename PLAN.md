@@ -29,7 +29,7 @@ There are no other users. No supervisor/coordinator accounts and no approval wor
 - Progress dashboard: rendered and remaining hours, % complete, projected finish date
 - Daily log: tasks, achievements, learnings, challenges, tools
 - OJT context: company, department, role, assignment, tools (background for the AI)
-- AI weekly report generator: draft → edit → save, with version history
+- AI weekly report generator: draft → edit → save, with version history. Works for free via **copy-paste mode** (the app builds the prompt, I paste it into any free AI chat and paste the answer back); a one-tap API provider can be added later
 
 ### After MVP (Sprints 6–8)
 - **Report tracker + reminders:** each week's report status and due date, overdue warnings, missing-log warnings, unsigned DTR warnings, optional email reminder
@@ -64,7 +64,7 @@ These rules belong in `src/lib/hours/` and `src/lib/reports/` as **pure, unit-te
 16. A weekly report can be generated once its week has **at least 1 daily log**. If a work day with time entries has no log, warn before generating.
 17. **The AI only writes from what I provided** (daily logs + OJT context + extra notes). It must never invent tasks, tools, people, numbers, or results.
 18. AI output is always a draft. Regenerating keeps earlier versions, and I can restore any version.
-19. Max `AI_DAILY_LIMIT` generations per day (default 10) to control cost.
+19. Max `AI_DAILY_LIMIT` **API** generations per day (default 10) to control cost. Copy-paste mode is free, so pasted results don't count toward the limit.
 
 ### DTR signatures
 20. A DTR **period** is monthly by default (setting: `dtrPeriod` = `MONTHLY` | `SEMI_MONTHLY`). For each period I can mark "printed" and "signed by supervisor". Past periods that aren't signed show on the dashboard as reminders.
@@ -105,11 +105,21 @@ If my school gives a required format, I'll add it as a template and set it as th
 - **System:** "You write OJT weekly narrative reports for a Filipino IT student. Write in first person, past tense, in the requested tone, length, and language. Use ONLY facts from the provided context and logs. Never invent tasks, tools, names, numbers, or outcomes. If a section has no supporting facts, return an empty string for it. Return only valid JSON matching the schema."
 - **User:** labeled blocks: `<context>`, `<template_sections>`, `<options>`, `<logs>` (one block per day), `<notes>`.
 
+### Modes
+1. **Copy-paste (default, free, built in Sprint 5).** No API key needed.
+   1. The app builds one prompt: the system instructions + the labeled blocks above, combined into a single text, because chat apps have no separate system field.
+   2. I tap **Copy prompt** and paste it into any free AI chat (claude.ai, ChatGPT, Gemini…).
+   3. I paste the answer into a **Paste result** box.
+   4. The server pulls the JSON out of it (strips ```` ```json ```` fences and text around the JSON), validates it with the same Zod schema, and saves it as a draft version with `source = "AI_PASTE"`.
+   5. If it doesn't validate, show what's wrong and let me paste again. There's no automatic retry.
+2. **API provider (later, optional).** A one-tap **Generate** button that calls a provider from the server. Candidates: Gemini API free tier (if it's still available), or the Anthropic API (paid credits). The button only shows when a provider is configured in env. Copy-paste mode always stays available as the fallback.
+
 ### Implementation
-- One interface: `generateWeeklyReport(input): Promise<ReportJson>` in `src/lib/ai/`. Anthropic Claude API by default; model name from `AI_MODEL`.
-- Call it only from a server action. The API key stays on the server.
-- Handle explicitly: invalid JSON (retry once, then error), timeout, daily limit reached, empty week.
-- Tests use a mocked provider: log compiler, prompt builder, schema validation, rate limit.
+- All AI code is in `src/lib/ai/`. The prompt builder, JSON extraction (`parse.ts`) and Zod schema are shared by both modes, so a pasted result and an API result go through the same validation.
+- One interface for API providers: `generateWeeklyReport(input): Promise<ReportJson>`, with the provider picked by `AI_PROVIDER` and the model by `AI_MODEL`. Sprint 5 defines the interface with no real provider; one gets added when I decide which.
+- API calls happen only in a server action. API keys stay on the server.
+- Handle explicitly: invalid or unparseable pasted JSON (show the error and let me paste again), empty week. Once an API provider exists, also: invalid JSON (retry once, then error), timeout, daily limit reached.
+- Tests: log compiler, prompt builder, JSON extraction from messy pasted text (fences, extra prose, invalid JSON), schema validation. Any provider tests use a mock.
 
 ---
 
@@ -125,7 +135,7 @@ If my school gives a required format, I'll add it as a template and set it as th
 | Forms/validation | React Hook Form + Zod |
 | Dates | date-fns + date-fns-tz |
 | Mutations | Server Actions (session check + Zod in every action) |
-| AI | `@anthropic-ai/sdk` behind a provider interface |
+| AI | Copy-paste mode (no SDK, free) by default; optional API provider behind an interface later (Gemini free tier or `@anthropic-ai/sdk`) |
 | Editor | Tiptap |
 | Exports | @react-pdf/renderer (PDF), `docx` (Word) |
 | Reminders (optional) | Vercel Cron + Resend (weekly email) |
@@ -221,7 +231,7 @@ model WeeklyReportVersion {
   id        String       @id @default(cuid())
   reportId  String
   report    WeeklyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  source    String       // "AI" | "MANUAL_SAVE"
+  source    String       // "AI" | "AI_PASTE" | "MANUAL_SAVE"
   aiOutput  Json?
   content   Json
   options   Json?
@@ -302,7 +312,7 @@ src/
     auth.ts  db.ts  dates.ts
     hours/      compute.ts projection.ts *.test.ts
     reports/    weeks.ts status.ts attention.ts *.test.ts
-    ai/         provider.ts weekly-report.ts prompts/ schema.ts *.test.ts
+    ai/         provider.ts weekly-report.ts prompts/ schema.ts parse.ts *.test.ts
     exports/    dtr-pdf.tsx report-docx.ts
     validations/
   server/
@@ -352,12 +362,13 @@ Each sprint ends with: a working app, passing `npm run lint`, `npm run typecheck
 - **Done when:** one log per day saves and edits correctly, and missing days are listed correctly.
 
 ### Sprint 5 — AI weekly report generator
-- `lib/ai/`: provider + Anthropic implementation, `compileWeekLogs()`, prompt builder, Zod schema
+- `lib/ai/`: `compileWeekLogs()`, prompt builder, JSON extraction from pasted text (`parse.ts`), Zod schema, and the provider interface (no real provider yet; see §4 Modes)
 - `lib/reports/weeks.ts`: list OJT weeks with week numbers
-- `/reports` list + `/reports/[week]` flow: preview → options → Generate → Tiptap editor → Save (version) → Mark final / Mark submitted
-- Version history + restore; daily limit via `AiUsage`
-- Tests with mocked provider
-- **Done when:** generating the seeded week produces a report that mentions only tasks found in the logs, edits save as versions, regenerating keeps old versions, and the limit blocks extra generations.
+- `/reports` list + `/reports/[week]` flow: preview → options → **Copy prompt** → **Paste result** → Tiptap editor → Save (version) → Mark final / Mark submitted
+- Version history + restore (pasting again creates a new version and keeps the old ones)
+- Tests: log compiler, prompt builder, JSON extraction from messy pasted text, schema validation
+- **Done when:** the copied prompt for the seeded week has the context, options and every log of that week; pasting a valid answer saves a draft version; pasting invalid or broken JSON shows a clear error and saves nothing; edits save as versions; pasting again keeps old versions.
+- **Later (separate task, when I decide):** add an API provider (Gemini free tier or Anthropic) behind `generateWeeklyReport()`, with a Generate button, retry-once on invalid JSON, and the `AI_DAILY_LIMIT` check via `AiUsage`.
 
 **→ Ready for OJT day 1.**
 
@@ -385,8 +396,8 @@ Each sprint ends with: a working app, passing `npm run lint`, `npm run typecheck
 ---
 
 ## 10. Notes
-- **Privacy:** it's only me, but the logs may mention company work. Avoid putting confidential company data in logs, since logs are sent to the AI provider when generating.
-- **AI cost:** only the selected week is sent; usage is recorded in `AiUsage`. The Claude API is billed separately from a Claude Pro subscription.
+- **Privacy:** it's only me, but the logs may mention company work. Avoid putting confidential company data in logs. In copy-paste mode the prompt goes to whatever chat app I paste it into, and free chat apps and free API tiers may use what I send to train their models. Check their data settings, and turn off training in the chat app if it lets me.
+- **AI cost:** copy-paste mode is free. If an API provider is added later, only the selected week is sent and usage is recorded in `AiUsage`. The Claude API is billed separately from a Claude Pro subscription.
 - **Backup:** add a simple "Export all data (JSON)" button in Settings so the OJT records never depend on one database.
 
 ---
@@ -398,3 +409,4 @@ Each sprint ends with: a working app, passing `npm run lint`, `npm run typecheck
 - [ ] Does my school have a required weekly report format? → add as a template
 - [ ] Is the DTR signed monthly or semi-monthly? Is there an official DTR form layout to copy?
 - [ ] Email reminders: yes/no
+- [ ] API provider for one-tap generation: is the Gemini API free tier still available? If yes, add it as the provider; otherwise stay on copy-paste mode or use paid Anthropic credits

@@ -12,7 +12,7 @@ A personal, single-user Next.js app for tracking my own OJT: hours (DTR), daily 
 - Keep it simple: this is a single-user app. Don't add roles, multi-tenancy, or user tables.
 
 ## Stack
-Next.js 15 App Router · TypeScript strict · PostgreSQL · Prisma · NextAuth.js v5 (Credentials, single user from env) · Tailwind · shadcn/ui · Zod · React Hook Form · date-fns-tz · Tiptap · Anthropic SDK · @react-pdf/renderer · docx · Vitest
+Next.js 15 App Router · TypeScript strict · PostgreSQL · Prisma · NextAuth.js v5 (Credentials, single user from env) · Tailwind · shadcn/ui · Zod · React Hook Form · date-fns-tz · Tiptap · (AI: copy-paste mode, optional API provider later) · @react-pdf/renderer · docx · Vitest
 
 ## Code conventions
 - Server Components by default; use `"use client"` only for interactive pieces.
@@ -26,16 +26,17 @@ Next.js 15 App Router · TypeScript strict · PostgreSQL · Prisma · NextAuth.j
 - Use shadcn/ui components first. Design mobile-first: I'll mostly use this on my phone at the office.
 
 ## AI report generator rules
-- All AI code lives in `src/lib/ai/` behind `generateWeeklyReport()`. UI and actions never call the SDK directly.
-- AI is called **only from server actions**. Never expose the API key to the client.
-- Validate model output with the Zod schema; retry once on invalid JSON, then return a friendly error.
-- The system prompt must say to use only the provided logs and context and never invent facts.
-- AI output is always saved as a draft version.
-- Tests never call the real API. Mock the provider.
+- **Copy-paste mode is the default and must always work.** The app builds the prompt; I paste it into a free AI chat and paste the answer back. No API key is required. See `PLAN.md` §4 Modes.
+- All AI code lives in `src/lib/ai/`. Both modes share the prompt builder, the JSON extraction (`parse.ts`) and the Zod schema. An API provider (added later) sits behind `generateWeeklyReport()`; UI and actions never call an SDK directly.
+- Pasted results are validated **on the server** in a server action. If they're invalid, show a clear error, save nothing, and let me paste again.
+- API providers are called **only from server actions**. Never expose an API key to the client. On invalid JSON from an API, retry once, then return a friendly error.
+- The prompt must say to use only the provided logs and context and never invent facts.
+- AI output (pasted or API) is always saved as a draft version.
+- Tests never call a real API. Mock the provider.
 
 ## Environment
 - I develop on **Windows** (PowerShell). Keep npm scripts cross-platform (use `rimraf` / `cross-env` if needed; no bash-only syntax). Save files as UTF-8 without BOM.
-- Env vars: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_EMAIL`, `AUTH_PASSWORD_HASH`, `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT` (default 10), optional `RESEND_API_KEY`, `REMINDER_EMAIL`, `CRON_SECRET`.
+- Env vars: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_EMAIL`, `AUTH_PASSWORD_HASH`. Optional: `AI_PROVIDER`, `AI_MODEL`, `AI_DAILY_LIMIT` (default 10), and the chosen provider's key (`GEMINI_API_KEY` or `ANTHROPIC_API_KEY`), all only needed once an API provider is added; `RESEND_API_KEY`, `REMINDER_EMAIL`, `CRON_SECRET`.
 - Never commit `.env`; keep `.env.example` updated.
 
 ## Commands
