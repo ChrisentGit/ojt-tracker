@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import { redirect } from "next/navigation";
+import { BottomNav } from "@/components/shared/bottom-nav";
 import { Button } from "@/components/ui/button";
 import { requireAuth } from "@/lib/auth";
 import { logout } from "@/server/actions/auth";
@@ -22,7 +23,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Button>
         </form>
       </header>
-      <main className="flex flex-1 flex-col gap-6 px-4 py-6">{children}</main>
+      <main className="flex flex-1 flex-col gap-6 px-4 pt-6 pb-24">{children}</main>
+      <BottomNav />
     </div>
   );
 }

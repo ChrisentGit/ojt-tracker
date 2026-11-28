@@ -1,4 +1,4 @@
-import { formatInTimeZone } from "date-fns-tz";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 /** All dates are displayed in this zone; storage is always UTC (PLAN.md §3 rule 2). */
 export const APP_TIME_ZONE = "Asia/Manila";
@@ -48,4 +48,42 @@ export function formatDateOnly(date: Date): string {
 /** Formats a UTC instant in Manila time using a date-fns pattern. */
 export function formatInManila(instant: Date, pattern: string): string {
   return formatInTimeZone(instant, APP_TIME_ZONE, pattern);
+}
+
+/** Adds whole days to a `yyyy-MM-dd` date (calendar arithmetic, no time zone involved). */
+export function addDaysToDateString(value: string, days: number): string {
+  const date = parseDateOnly(value);
+  date.setUTCDate(date.getUTCDate() + days);
+  return formatDateOnly(date);
+}
+
+/** ISO weekday of a `yyyy-MM-dd` date: 1 = Monday … 7 = Sunday (matches `Settings.workDays`). */
+export function isoWeekday(value: string): number {
+  const day = parseDateOnly(value).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
+/** The Monday (`yyyy-MM-dd`) of the Monday–Sunday week containing `value` (PLAN.md §3 rule 12). */
+export function weekStartOf(value: string): string {
+  return addDaysToDateString(value, 1 - isoWeekday(value));
+}
+
+const TIME_OF_DAY = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/** True if `value` is a 24-hour `HH:mm` time. */
+export function isTimeOfDayString(value: string): boolean {
+  return TIME_OF_DAY.test(value);
+}
+
+/** The UTC instant of a Manila wall-clock time (`date` = `yyyy-MM-dd`, `time` = `HH:mm`). */
+export function manilaDateTimeToUtc(date: string, time: string): Date {
+  if (!isDateOnlyString(date) || !isTimeOfDayString(time)) {
+    throw new RangeError(`Expected yyyy-MM-dd and HH:mm, got "${date}" "${time}"`);
+  }
+  return fromZonedTime(`${date}T${time}:00`, APP_TIME_ZONE);
+}
+
+/** The UTC instant when the Manila day `value` ends (= midnight starting the next day). */
+export function manilaDayEnd(value: string): Date {
+  return manilaDateTimeToUtc(addDaysToDateString(value, 1), "00:00");
 }

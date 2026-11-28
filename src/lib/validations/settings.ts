@@ -1,18 +1,6 @@
 import { z } from "zod";
-import { formatDateOnly, isDateOnlyString } from "@/lib/dates";
-
-const dateOnly = z
-  .string()
-  .trim()
-  .refine(isDateOnlyString, "Enter a valid date (YYYY-MM-DD)");
-
-/** Optional text: trims, and turns an empty string into null. */
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Keep it under ${max} characters`)
-    .transform((value) => (value === "" ? null : value));
+import { formatDateOnly } from "@/lib/dates";
+import { dateOnly, optionalText } from "./common";
 
 const workDays = z
   .array(z.number().int().min(1).max(7))

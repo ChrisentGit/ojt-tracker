@@ -1,15 +1,21 @@
-import { Clock, Settings2 } from "lucide-react";
+import { CalendarClock, Settings2 } from "lucide-react";
 import Link from "next/link";
+import { ClockCard } from "@/components/dashboard/clock-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatInManila } from "@/lib/dates";
 import { getSettings } from "@/server/queries/settings";
+import { getNeedsFixEntries, getOpenEntry } from "@/server/queries/time";
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-// Placeholder dashboard. The clock button arrives in Sprint 2, hours and projection in Sprint 3.
+// Hours ring, rendered/remaining and projection arrive in Sprint 3.
 export default async function DashboardPage() {
-  const settings = await getSettings();
+  const [settings, openEntry, needsFix] = await Promise.all([
+    getSettings(),
+    getOpenEntry(),
+    getNeedsFixEntries(),
+  ]);
   if (!settings) return null; // the layout already redirects to /setup
 
   const now = formatInManila(new Date(), "EEE, MMM d, yyyy · h:mm a");
@@ -32,9 +38,14 @@ export default async function DashboardPage() {
     <>
       <p className="text-sm text-muted-foreground">Manila time: {now}</p>
 
-      <Button size="lg" className="w-full" disabled>
-        <Clock />
-        Clock in (coming in Sprint 2)
+      <ClockCard
+        openSince={openEntry ? openEntry.timeIn.toISOString() : null}
+        needsFixCount={needsFix.length}
+      />
+
+      <Button variant="outline" render={<Link href="/time" />} nativeButton={false}>
+        <CalendarClock />
+        View this week&apos;s DTR
       </Button>
 
       <Card>

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  addDaysToDateString,
+  isoWeekday,
+  isTimeOfDayString,
+  manilaDateTimeToUtc,
+  manilaDayEnd,
+  weekStartOf,
   formatDateOnly,
   formatInManila,
   formatMinutes,
@@ -55,5 +61,44 @@ describe("Manila dates", () => {
 
   it("formats times in Manila", () => {
     expect(formatInManila(new Date("2026-11-27T00:30:00Z"), "h:mm a")).toBe("8:30 AM");
+  });
+});
+
+describe("week and Manila time helpers", () => {
+  it("adds days across month and year boundaries", () => {
+    expect(addDaysToDateString("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDaysToDateString("2027-03-01", -1)).toBe("2027-02-28");
+  });
+
+  it("returns ISO weekdays (Mon = 1, Sun = 7)", () => {
+    expect(isoWeekday("2027-01-11")).toBe(1);
+    expect(isoWeekday("2027-01-17")).toBe(7);
+  });
+
+  it("finds the Monday of the week", () => {
+    expect(weekStartOf("2027-01-11")).toBe("2027-01-11");
+    expect(weekStartOf("2027-01-14")).toBe("2027-01-11");
+    expect(weekStartOf("2027-01-17")).toBe("2027-01-11"); // Sunday is in the same week
+    expect(weekStartOf("2027-01-01")).toBe("2026-12-28");
+  });
+
+  it("validates HH:mm times", () => {
+    expect(isTimeOfDayString("08:05")).toBe(true);
+    expect(isTimeOfDayString("23:59")).toBe(true);
+    expect(isTimeOfDayString("24:00")).toBe(false);
+    expect(isTimeOfDayString("8:05")).toBe(false);
+  });
+
+  it("converts Manila wall-clock time to UTC", () => {
+    expect(manilaDateTimeToUtc("2027-01-11", "08:00").toISOString()).toBe(
+      "2027-01-11T00:00:00.000Z",
+    );
+    expect(manilaDateTimeToUtc("2027-01-11", "02:00").toISOString()).toBe(
+      "2027-01-10T18:00:00.000Z",
+    );
+  });
+
+  it("finds the end of a Manila day", () => {
+    expect(manilaDayEnd("2027-01-11").toISOString()).toBe("2027-01-11T16:00:00.000Z");
   });
 });

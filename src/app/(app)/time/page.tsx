@@ -1,0 +1,228 @@
+import { ChevronLeft, ChevronRight, Pencil, Plus, TriangleAlert } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { DeleteEntryButton } from "@/components/time/delete-entry-button";
+import { EntryFormDialog } from "@/components/time/entry-form-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { TimeEntry } from "@/generated/prisma/client";
+import {
+  addDaysToDateString,
+  formatDateOnly,
+  formatInManila,
+  formatMinutes,
+  isDateOnlyString,
+  isoWeekday,
+  parseDateOnly,
+  toManilaDateString,
+  weekStartOf,
+} from "@/lib/dates";
+import { DEFAULT_BREAK_MINUTES } from "@/lib/hours/rules";
+import { cn } from "@/lib/utils";
+import { getSettings } from "@/server/queries/settings";
+import { getNeedsFixEntries, getWeekEntries } from "@/server/queries/time";
+
+export const metadata: Metadata = { title: "Time · OJT Tracker" };
+
+/** Formats a `yyyy-MM-dd` date; @db.Date values are midnight UTC, so format in UTC. */
+function formatDay(value: string, options: Intl.DateTimeFormatOptions) {
+  return parseDateOnly(value).toLocaleDateString("en-PH", { ...options, timeZone: "UTC" });
+}
+
+function toFormValues(entry: TimeEntry) {
+  return {
+    id: entry.id,
+    date: formatDateOnly(entry.date),
+    timeIn: formatInManila(entry.timeIn, "HH:mm"),
+    timeOut: entry.timeOut ? formatInManila(entry.timeOut, "HH:mm") : "",
+    breakMinutes: entry.timeOut ? entry.breakMinutes : DEFAULT_BREAK_MINUTES,
+    note: entry.note ?? "",
+  };
+}
+
+function timeRange(entry: TimeEntry) {
+  const start = formatInManila(entry.timeIn, "h:mm a");
+  if (!entry.timeOut) return `${start} – …`;
+  const nextDay = toManilaDateString(entry.timeOut) !== formatDateOnly(entry.date);
+  return `${start} – ${formatInManila(entry.timeOut, "h:mm a")}${nextDay ? " (+1)" : ""}`;
+}
+
+function EntryRow({ entry, showDate = false }: { entry: TimeEntry; showDate?: boolean }) {
+  const date = formatDateOnly(entry.date);
+  const summary = `${formatDay(date, { dateStyle: "medium" })}, ${timeRange(entry)}`;
+
+  return (
+    <li className="flex items-start gap-2 py-2">
+      <div className="min-w-0 flex-1 space-y-1">
+        {showDate && (
+          <p className="text-xs text-muted-foreground">
+            {formatDay(date, { weekday: "short", month: "short", day: "numeric" })}
+          </p>
+        )}
+        <p className="text-sm font-medium tabular-nums">{timeRange(entry)}</p>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          {entry.status === "CLOSED" && entry.minutes !== null && (
+            <span className="font-medium text-foreground">{formatMinutes(entry.minutes)}</span>
+          )}
+          {entry.timeOut && entry.breakMinutes > 0 && <span>· {entry.breakMinutes}m break</span>}
+          {entry.status === "OPEN" && <Badge>Clocked in</Badge>}
+          {entry.status === "NEEDS_FIX" && <Badge variant="destructive">Needs fix</Badge>}
+          {entry.source === "MANUAL" && <Badge variant="outline">Manual</Badge>}
+        </div>
+        {entry.note && <p className="text-xs text-muted-foreground">{entry.note}</p>}
+      </div>
+      <div className="flex shrink-0 items-center">
+        {entry.status !== "OPEN" && (
+          <EntryFormDialog
+            mode={entry.status === "NEEDS_FIX" ? "fix" : "edit"}
+            values={toFormValues(entry)}
+            trigger={<Button variant="ghost" size="icon-sm" aria-label={`Edit ${summary}`} />}
+            triggerLabel={<Pencil />}
+          />
+        )}
+        <DeleteEntryButton id={entry.id} summary={summary} />
+      </div>
+    </li>
+  );
+}
+
+type Props = { searchParams: Promise<{ week?: string }> };
+
+export default async function TimePage({ searchParams }: Props) {
+  const { week } = await searchParams;
+  const today = toManilaDateString(new Date());
+  const weekStart = weekStartOf(week && isDateOnlyString(week) ? week : today);
+  const weekEnd = addDaysToDateString(weekStart, 6);
+  const isCurrentWeek = weekStart === weekStartOf(today);
+
+  const [settings, entries, needsFix] = await Promise.all([
+    getSettings(),
+    getWeekEntries(weekStart),
+    getNeedsFixEntries(),
+  ]);
+  const workDays = settings?.workDays ?? [1, 2, 3, 4, 5];
+
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = addDaysToDateString(weekStart, i);
+    const dayEntries = entries.filter((e) => formatDateOnly(e.date) === date);
+    // Raw closed minutes; the daily cap and credited hours arrive with the hours engine (Sprint 3).
+    const minutes = dayEntries.reduce((sum, e) => sum + (e.status === "CLOSED" ? (e.minutes ?? 0) : 0), 0);
+    return { date, entries: dayEntries, minutes, isWorkDay: workDays.includes(isoWeekday(date)) };
+  });
+  const weekMinutes = days.reduce((sum, d) => sum + d.minutes, 0);
+
+  const weekLabel = `${formatDay(weekStart, { month: "short", day: "numeric" })} – ${formatDay(weekEnd, { month: "short", day: "numeric", year: "numeric" })}`;
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold tracking-tight">Time</h1>
+        <EntryFormDialog
+          mode="create"
+          values={{
+            date: today,
+            timeIn: "08:00",
+            timeOut: "17:00",
+            breakMinutes: DEFAULT_BREAK_MINUTES,
+            note: "",
+          }}
+          trigger={<Button variant="outline" />}
+          triggerLabel={
+            <>
+              <Plus />
+              Manual entry
+            </>
+          }
+        />
+      </div>
+
+      {needsFix.length > 0 && (
+        <Card className="ring-destructive/30">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <TriangleAlert className="size-4" />
+              Needs a time-out
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Left open overnight. These don&apos;t count until you set when you left.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {needsFix.map((entry) => (
+                <EntryRow key={entry.id} entry={entry} showDate />
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Previous week"
+          render={<Link href={`/time?week=${addDaysToDateString(weekStart, -7)}`} />}
+          nativeButton={false}
+        >
+          <ChevronLeft />
+        </Button>
+        <div className="text-center">
+          <p className="text-sm font-medium">{weekLabel}</p>
+          {isCurrentWeek ? (
+            <p className="text-xs text-muted-foreground">This week</p>
+          ) : (
+            <Link href="/time" className="text-xs text-primary underline-offset-4 hover:underline">
+              Back to this week
+            </Link>
+          )}
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Next week"
+          render={<Link href={`/time?week=${addDaysToDateString(weekStart, 7)}`} />}
+          nativeButton={false}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+
+      <div className="flex items-baseline justify-between rounded-xl bg-muted/50 px-4 py-3">
+        <span className="text-sm text-muted-foreground">Week total</span>
+        <span className="text-lg font-semibold tabular-nums">{formatMinutes(weekMinutes)}</span>
+      </div>
+
+      <ol className="flex flex-col gap-3">
+        {days.map((day) => (
+          <li
+            key={day.date}
+            className={cn(
+              "rounded-xl border px-4 py-3",
+              !day.isWorkDay && day.entries.length === 0 && "opacity-60",
+              day.date === today && "border-primary/50",
+            )}
+          >
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-sm font-medium">
+                {formatDay(day.date, { weekday: "short", month: "short", day: "numeric" })}
+                {day.date === today && <span className="ml-2 text-xs text-primary">Today</span>}
+              </h2>
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {day.entries.length > 0 ? formatMinutes(day.minutes) : day.isWorkDay ? "No entries" : "Day off"}
+              </span>
+            </div>
+            {day.entries.length > 0 && (
+              <ul className="divide-y">
+                {day.entries.map((entry) => (
+                  <EntryRow key={entry.id} entry={entry} />
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
