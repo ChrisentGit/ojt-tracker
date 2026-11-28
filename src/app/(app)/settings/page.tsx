@@ -1,0 +1,47 @@
+import { CalendarCog } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ContextForm } from "@/components/settings/context-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { contextToFormValues } from "@/lib/validations/context";
+import { getToolSuggestions } from "@/server/queries/logs";
+import { getSettings } from "@/server/queries/settings";
+
+export const metadata: Metadata = { title: "Settings · OJT Tracker" };
+
+export default async function SettingsPage() {
+  const [settings, toolSuggestions] = await Promise.all([getSettings(), getToolSuggestions()]);
+  if (!settings) return null; // the layout already redirects to /setup
+
+  return (
+    <>
+      <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>OJT context</CardTitle>
+          <CardDescription>
+            Background for your weekly reports. The AI only uses what you write here and in your logs.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ContextForm initialValues={contextToFormValues(settings)} toolSuggestions={toolSuggestions} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Dates, hours & schedule</CardTitle>
+          <CardDescription>Start date, required hours, work days, daily cap, and report due day.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="outline" className="w-full" render={<Link href="/setup" />} nativeButton={false}>
+            <CalendarCog />
+            Edit in setup wizard
+          </Button>
+        </CardContent>
+      </Card>
+    </>
+  );
+}

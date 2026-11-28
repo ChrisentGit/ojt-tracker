@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { findMissingLogDates } from "@/lib/reports/missing-logs";
+import { buildSampleLogs } from "@/lib/seed-data/sample-logs";
 import { buildSampleEntries, sampleDates } from "@/lib/seed-data/sample-time";
 import { summarizeHours } from "./summary";
 
@@ -18,6 +20,20 @@ describe("sample data", () => {
     expect(dates).toHaveLength(15);
     expect(dates[0]).toBe("2027-02-08");
     expect(dates.at(-1)).toBe("2027-02-26");
+  });
+
+  it("logs the last two weeks except the absent day, leaving the first week missing", () => {
+    const entries = buildSampleEntries(TODAY, CALENDAR).map((e) => ({ date: e.date, status: "CLOSED" }));
+    const logs = buildSampleLogs(TODAY, CALENDAR);
+    expect(logs).toHaveLength(9);
+    expect(logs.every((log) => entries.some((e) => e.date === log.date))).toBe(true);
+    expect(findMissingLogDates({ entries, logDates: logs.map((l) => l.date), today: TODAY })).toEqual([
+      "2027-02-12",
+      "2027-02-11",
+      "2027-02-10",
+      "2027-02-09",
+      "2027-02-08",
+    ]);
   });
 
   it("skips holidays when picking days", () => {

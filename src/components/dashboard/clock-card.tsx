@@ -2,6 +2,7 @@
 
 import { Clock, LogIn, LogOut, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ function useNow() {
 }
 
 export function ClockCard({ openSince, needsFixCount }: Props) {
+  const router = useRouter();
   const now = useNow();
   const [isPending, startTransition] = useTransition();
   const [breakMinutes, setBreakMinutes] = useState(String(DEFAULT_BREAK_MINUTES));
@@ -53,7 +55,12 @@ export function ClockCard({ openSince, needsFixCount }: Props) {
     startTransition(async () => {
       const result = await clockOut({ breakMinutes: Number(breakMinutes) });
       if (!result.ok) toast.error(result.error);
-      else toast.success(`Clocked out · ${formatMinutes(result.data.minutes)} today`);
+      else
+        toast.success(`Clocked out · ${formatMinutes(result.data.minutes)}`, {
+          description: "Write today's log while it's fresh.",
+          action: { label: "Log today", onClick: () => router.push("/logs") },
+          duration: 10_000,
+        });
     });
   }
 

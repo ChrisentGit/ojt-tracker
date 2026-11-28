@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, House } from "lucide-react";
+import { CalendarClock, House, NotebookPen, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/", label: "Home", icon: House },
   { href: "/time", label: "Time", icon: CalendarClock },
+  { href: "/logs", label: "Logs", icon: NotebookPen },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function BottomNav() {
