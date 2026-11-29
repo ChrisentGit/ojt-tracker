@@ -1,4 +1,4 @@
-import { CalendarCog } from "lucide-react";
+import { CalendarCog, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContextForm } from "@/components/settings/context-form";
@@ -33,12 +33,28 @@ export default async function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Dates, hours & schedule</CardTitle>
-          <CardDescription>Start date, required hours, work days, daily cap, and report due day.</CardDescription>
+          <CardDescription>
+            Start date, required hours, work days, daily cap, report due day, and your name, school
+            and course for exports.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="outline" className="w-full" render={<Link href="/setup" />} nativeButton={false}>
             <CalendarCog />
             Edit in setup wizard
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Exports & backup</CardTitle>
+          <CardDescription>DTR and report PDFs/Word files, the full compilation, and a JSON backup of all data.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="outline" className="w-full" render={<Link href="/exports" />} nativeButton={false}>
+            <Download />
+            Open exports
           </Button>
         </CardContent>
       </Card>

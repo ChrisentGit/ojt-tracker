@@ -48,6 +48,10 @@ model Settings {
   countOvertime       Boolean       @default(false)
   reportDueOffsetDays Int           @default(7)
   dtrPeriod           DtrPeriodType @default(MONTHLY)
+  // About me: shown on exports (DTR, report headers, compilation cover)
+  studentName         String?
+  schoolName          String?
+  course              String?
   // OJT context for the AI
   companyName         String?
   companyOverview     String?

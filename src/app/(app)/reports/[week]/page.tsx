@@ -3,6 +3,7 @@ import { ChevronLeft, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DownloadLink, exportUrls } from "@/components/exports/download-link";
 import { ReportEditor } from "@/components/reports/report-editor";
 import { ReportGenerator } from "@/components/reports/report-generator";
 import { ReportStatusBadge } from "@/components/reports/status-badge";
@@ -161,6 +162,23 @@ export default async function ReportWeekPage({ params }: Props) {
             />
           </CardContent>
         </Card>
+      )}
+
+      {report && (
+        <div className="flex flex-col gap-2 rounded-xl border p-4">
+          <p className="text-sm font-medium">Download this report</p>
+          <p className="text-xs text-muted-foreground">
+            Uses the last saved version. Save your edits first. Paper size is set in{" "}
+            <Link href="/exports" className="text-primary underline-offset-4 hover:underline">
+              Exports
+            </Link>
+            .
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <DownloadLink href={exportUrls.report(week.weekStart, "pdf")} label="PDF" size="lg" />
+            <DownloadLink href={exportUrls.report(week.weekStart, "docx")} label="Word" size="lg" />
+          </div>
+        </div>
       )}
 
       {versions.length > 0 && (

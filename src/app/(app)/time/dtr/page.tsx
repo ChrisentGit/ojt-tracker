@@ -1,6 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DownloadLink, exportUrls } from "@/components/exports/download-link";
 import { DtrMarks } from "@/components/time/dtr-marks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,8 +34,8 @@ export default async function DtrPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">DTR sheets</h1>
           <p className="text-sm text-muted-foreground">
-            {data.type === "MONTHLY" ? "One sheet per month" : "One sheet per half-month"}. Tick each
-            one once it&apos;s printed and signed by your supervisor.
+            {data.type === "MONTHLY" ? "One sheet per month" : "One sheet per half-month"}. Download,
+            print, then tick each one once your supervisor signs it.
           </p>
         </div>
       </div>
@@ -81,11 +82,16 @@ export default async function DtrPage() {
                   printed={period.printedAt !== null}
                   signed={period.signedAt !== null}
                 />
-                {period.signedAt && (
+                <div className="flex items-center justify-between gap-2">
                   <p className="text-xs text-muted-foreground">
-                    Signed {formatInManila(period.signedAt, "MMM d, yyyy")}
+                    {period.signedAt ? `Signed ${formatInManila(period.signedAt, "MMM d, yyyy")}` : ""}
                   </p>
-                )}
+                  <DownloadLink
+                    href={exportUrls.dtr(period.start, period.end)}
+                    label="Download PDF"
+                    ariaLabel={`Download the ${label} DTR as PDF`}
+                  />
+                </div>
               </li>
             );
           })}

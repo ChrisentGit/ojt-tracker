@@ -41,8 +41,17 @@ const STEPS: { title: string; fields: FieldPath<SettingsFormInput>[] }[] = [
     ],
   },
   {
-    title: "Company",
-    fields: ["companyName", "department", "roleTitle", "supervisorName", "companyOverview"],
+    title: "You & company",
+    fields: [
+      "studentName",
+      "schoolName",
+      "course",
+      "companyName",
+      "department",
+      "roleTitle",
+      "supervisorName",
+      "companyOverview",
+    ],
   },
 ];
 
@@ -276,10 +285,14 @@ export function SetupWizard({ initialValues, isEditing }: Props) {
       {step === 2 && (
         <FieldGroup>
           <FieldDescription>
-            All optional. This background helps the AI write your weekly reports.
+            All optional. Your details go on the DTR and report exports; the company background
+            helps the AI write your weekly reports.
           </FieldDescription>
           {(
             [
+              { name: "studentName", label: "Your full name" },
+              { name: "schoolName", label: "School" },
+              { name: "course", label: "Course / program" },
               { name: "companyName", label: "Company" },
               { name: "department", label: "Department / team" },
               { name: "roleTitle", label: "Role / position" },

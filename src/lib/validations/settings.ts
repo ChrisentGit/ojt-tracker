@@ -24,6 +24,9 @@ const sharedFields = {
     .min(0, "Can't be negative")
     .max(30, "At most 30 days"),
   dtrPeriod: z.enum(["MONTHLY", "SEMI_MONTHLY"]),
+  studentName: optionalText(200),
+  schoolName: optionalText(200),
+  course: optionalText(200),
   companyName: optionalText(200),
   department: optionalText(200),
   roleTitle: optionalText(200),
@@ -100,6 +103,9 @@ export function settingsFormToInput(form: SettingsFormData): SettingsInput {
   return {
     ...rest,
     expectedEndDate: rest.expectedEndDate ?? "",
+    studentName: rest.studentName ?? "",
+    schoolName: rest.schoolName ?? "",
+    course: rest.course ?? "",
     companyName: rest.companyName ?? "",
     department: rest.department ?? "",
     roleTitle: rest.roleTitle ?? "",
@@ -121,6 +127,9 @@ type SavedSettings = {
   countOvertime: boolean;
   reportDueOffsetDays: number;
   dtrPeriod: "MONTHLY" | "SEMI_MONTHLY";
+  studentName: string | null;
+  schoolName: string | null;
+  course: string | null;
   companyName: string | null;
   department: string | null;
   roleTitle: string | null;
@@ -141,6 +150,9 @@ export function settingsToFormValues(saved: SavedSettings | null): SettingsFormI
       countOvertime: false,
       reportDueOffsetDays: 7,
       dtrPeriod: "MONTHLY",
+      studentName: "",
+      schoolName: "",
+      course: "",
       companyName: "",
       department: "",
       roleTitle: "",
@@ -158,6 +170,9 @@ export function settingsToFormValues(saved: SavedSettings | null): SettingsFormI
     countOvertime: saved.countOvertime,
     reportDueOffsetDays: saved.reportDueOffsetDays,
     dtrPeriod: saved.dtrPeriod,
+    studentName: saved.studentName ?? "",
+    schoolName: saved.schoolName ?? "",
+    course: saved.course ?? "",
     companyName: saved.companyName ?? "",
     department: saved.department ?? "",
     roleTitle: saved.roleTitle ?? "",

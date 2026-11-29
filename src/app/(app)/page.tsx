@@ -1,4 +1,4 @@
-import { CalendarClock, Settings2 } from "lucide-react";
+import { CalendarClock, Download, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { AttentionPanel } from "@/components/dashboard/attention-panel";
 import { ClockCard } from "@/components/dashboard/clock-card";
@@ -53,10 +53,16 @@ export default async function DashboardPage() {
 
       <HoursCard summary={hours} />
 
-      <Button variant="outline" render={<Link href="/time" />} nativeButton={false}>
-        <CalendarClock />
-        View this week&apos;s DTR
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" render={<Link href="/time" />} nativeButton={false}>
+          <CalendarClock />
+          This week&apos;s DTR
+        </Button>
+        <Button variant="outline" render={<Link href="/exports" />} nativeButton={false}>
+          <Download />
+          Exports
+        </Button>
+      </div>
 
       <Card>
         <CardHeader>

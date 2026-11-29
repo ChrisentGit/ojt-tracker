@@ -1,7 +1,8 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReportDeadlineBadge, ReportStatusBadge } from "@/components/reports/status-badge";
+import { Button } from "@/components/ui/button";
 import { formatDateOnlyLabel, parseDateOnly } from "@/lib/dates";
 import { formatWeekRange } from "@/lib/reports/weeks";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,13 @@ export default async function ReportsPage() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">Weekly reports</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold tracking-tight">Weekly reports</h1>
+        <Button variant="outline" size="sm" render={<Link href="/exports" />} nativeButton={false}>
+          <Download />
+          Exports
+        </Button>
+      </div>
 
       {data.weeks.length === 0 ? (
         <p className="rounded-xl border p-4 text-sm text-muted-foreground">
