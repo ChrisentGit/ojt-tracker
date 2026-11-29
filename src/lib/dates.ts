@@ -45,6 +45,17 @@ export function formatDateOnly(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * Formats a `yyyy-MM-dd` calendar date for display, e.g. "Mon, Feb 15".
+ * Formatted in UTC because `parseDateOnly` gives midnight UTC of that same date.
+ */
+export function formatDateOnlyLabel(
+  value: string,
+  options: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric" },
+): string {
+  return parseDateOnly(value).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+}
+
 /** Formats a UTC instant in Manila time using a date-fns pattern. */
 export function formatInManila(instant: Date, pattern: string): string {
   return formatInTimeZone(instant, APP_TIME_ZONE, pattern);

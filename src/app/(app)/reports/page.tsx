@@ -1,9 +1,10 @@
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ReportStatusBadge } from "@/components/reports/status-badge";
-import { parseDateOnly } from "@/lib/dates";
+import { ReportDeadlineBadge, ReportStatusBadge } from "@/components/reports/status-badge";
+import { formatDateOnlyLabel, parseDateOnly } from "@/lib/dates";
 import { formatWeekRange } from "@/lib/reports/weeks";
+import { cn } from "@/lib/utils";
 import { getReportWeeks } from "@/server/queries/reports";
 
 export const metadata: Metadata = { title: "Reports · OJT Tracker" };
@@ -36,9 +37,22 @@ export default async function ReportsPage() {
                     {formatWeekRange(week.weekStart, week.weekEnd)} ·{" "}
                     {week.logCount === 1 ? "1 log" : `${week.logCount} logs`}
                   </p>
+                  {week.deadline !== "submitted" && (
+                    <p
+                      className={cn(
+                        "text-xs text-muted-foreground",
+                        week.deadline === "overdue" && "text-destructive",
+                      )}
+                    >
+                      {week.deadline === "overdue" ? "Was due" : "Due"} {formatDateOnlyLabel(week.dueDate)}
+                    </p>
+                  )}
                 </div>
-                <ReportStatusBadge status={week.status} />
-                <ChevronRight className="size-4 text-muted-foreground" />
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <ReportStatusBadge status={week.status} />
+                  <ReportDeadlineBadge deadline={week.deadline} />
+                </div>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
               </Link>
             </li>
           ))}

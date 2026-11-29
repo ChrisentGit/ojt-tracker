@@ -30,6 +30,7 @@ const asJson = (value: unknown) => value as Prisma.InputJsonValue;
 function revalidateReport(weekStart: string) {
   revalidatePath("/reports");
   revalidatePath(`/reports/${weekStart}`);
+  revalidatePath("/"); // "Needs attention" shows due/overdue reports
 }
 
 async function run<T>(label: string, work: () => Promise<T>): Promise<ActionResult<T>> {

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pencil, Plus, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Signature, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteEntryButton } from "@/components/time/delete-entry-button";
@@ -167,6 +167,11 @@ export default async function TimePage({ searchParams }: Props) {
           </CardContent>
         </Card>
       )}
+
+      <Button variant="outline" render={<Link href="/time/dtr" />} nativeButton={false}>
+        <Signature />
+        DTR sheets: printed &amp; signed
+      </Button>
 
       <div className="flex items-center justify-between gap-2">
         <Button

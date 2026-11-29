@@ -1,27 +1,27 @@
-import { CalendarClock, NotebookPen, Settings2 } from "lucide-react";
+import { CalendarClock, Settings2 } from "lucide-react";
 import Link from "next/link";
+import { AttentionPanel } from "@/components/dashboard/attention-panel";
 import { ClockCard } from "@/components/dashboard/clock-card";
 import { HoursCard } from "@/components/dashboard/hours-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatInManila, toManilaDateString } from "@/lib/dates";
+import { formatInManila } from "@/lib/dates";
+import { getAttentionItems } from "@/server/queries/attention";
 import { getHoursSummary } from "@/server/queries/hours";
-import { getMissingLogDates } from "@/server/queries/logs";
 import { getSettings } from "@/server/queries/settings";
 import { getNeedsFixEntries, getOpenEntry } from "@/server/queries/time";
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default async function DashboardPage() {
-  const [settings, openEntry, needsFix, hours, missingLogs] = await Promise.all([
+  const [settings, openEntry, needsFix, hours, attention] = await Promise.all([
     getSettings(),
     getOpenEntry(),
     getNeedsFixEntries(),
     getHoursSummary(),
-    getMissingLogDates(),
+    getAttentionItems(),
   ]);
   if (!settings || !hours) return null; // the layout already redirects to /setup
-  const todayNeedsLog = missingLogs.includes(toManilaDateString(new Date()));
 
   const now = formatInManila(new Date(), "EEE, MMM d, yyyy · h:mm a");
   // @db.Date values are midnight UTC; format them in UTC so the calendar date doesn't shift.
@@ -48,18 +48,8 @@ export default async function DashboardPage() {
         needsFixCount={needsFix.length}
       />
 
-      {todayNeedsLog && (
-        <Link
-          href="/logs"
-          className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm"
-        >
-          <NotebookPen className="size-4 shrink-0 text-primary" />
-          <span>
-            <span className="font-medium">Log today.</span>{" "}
-            <span className="text-muted-foreground">You have hours today but no daily log yet.</span>
-          </span>
-        </Link>
-      )}
+      {/* Includes the "Log today" prompt after clock-out (Sprint 4). */}
+      <AttentionPanel items={attention} />
 
       <HoursCard summary={hours} />
 

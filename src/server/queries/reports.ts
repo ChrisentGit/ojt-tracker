@@ -4,6 +4,7 @@ import { compileWeekLogs } from "@/lib/ai/compile";
 import { formatDateOnly, parseDateOnly, toManilaDateString } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { dailyTotals } from "@/lib/hours/compute";
+import { type ReportStatusValue, reportDeadline, reportDueDate } from "@/lib/reports/status";
 import { findOjtWeek, listOjtWeeks } from "@/lib/reports/weeks";
 import { getMissingLogDates } from "@/server/queries/logs";
 import { getSettings } from "@/server/queries/settings";
@@ -22,9 +23,9 @@ export const getOjtRange = cache(async () => {
   };
 });
 
-export type ReportListStatus = "NOT_STARTED" | "DRAFT" | "FINAL" | "SUBMITTED";
+export type ReportListStatus = ReportStatusValue;
 
-/** Every OJT week so far, newest first, with its log count and report status. */
+/** Every OJT week so far, newest first, with its log count, report status and due date. */
 export const getReportWeeks = cache(async () => {
   const ojt = await getOjtRange();
   if (!ojt) return null;
@@ -46,11 +47,17 @@ export const getReportWeeks = cache(async () => {
   return {
     startDate: ojt.range.ojtStartDate,
     weeks: weeks
-      .map((week) => ({
-        ...week,
-        logCount: logDates.filter((d) => d >= week.weekStart && d <= week.weekEnd).length,
-        status: (statusByWeek.get(week.weekStart) ?? "NOT_STARTED") as ReportListStatus,
-      }))
+      .map((week) => {
+        const status = (statusByWeek.get(week.weekStart) ?? "NOT_STARTED") as ReportListStatus;
+        const dueDate = reportDueDate(week.weekStart, ojt.settings.reportDueOffsetDays);
+        return {
+          ...week,
+          logCount: logDates.filter((d) => d >= week.weekStart && d <= week.weekEnd).length,
+          status,
+          dueDate,
+          deadline: reportDeadline({ status, dueDate, today: ojt.range.today }),
+        };
+      })
       .reverse(),
   };
 });

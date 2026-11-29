@@ -34,6 +34,7 @@ async function inTimeTransaction<T>(
     const data = await db.$transaction((tx) => work(tx), { isolationLevel: "Serializable" });
     revalidatePath("/");
     revalidatePath("/time");
+    revalidatePath("/time/dtr");
     return { ok: true, data };
   } catch (error) {
     if (error instanceof RuleError) return { ok: false, error: error.message };
