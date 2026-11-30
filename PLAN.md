@@ -284,12 +284,14 @@ model AiUsage {
 /                   → dashboard: clock button + live timer, hours ring, projected finish,
                       "Needs attention" panel (missing logs, reports due/overdue, unsigned DTR, NEEDS_FIX entries)
 /time               → weekly DTR, manual entry, fix NEEDS_FIX entries
+/time/dtr           → DTR sheets per period: download, mark printed / signed
+/time/days-off      → holidays & days off (Holiday table): holidays, suspensions, leave; not work days
 /logs               → calendar + daily log form, missing-days list
 /reports            → list of all OJT weeks: week #, dates, log count, status, due date, overdue badge
 /reports/[week]     → log preview → options → Generate → editor → Save / Mark final / Mark submitted; version history
 /exports            → DTR PDF per period (+ mark printed/signed), report PDF/DOCX, full compilation
 /checklist          → requirements checklist
-/settings           → OJT settings, context, templates, holidays
+/settings           → OJT settings, context, links to days off, checklist and exports
 ```
 
 `middleware.ts` protects everything except `/login`. Every server action also checks the session.
@@ -388,6 +390,7 @@ Each sprint ends with: a working app, passing `npm run lint`, `npm run typecheck
 
 ### Sprint 8 — Checklist, PWA, deploy
 - `/checklist`: requirements with due dates, done toggle, optional file link (pasted, not uploaded); "due soon" = within 7 days; overdue items show on the checklist only, not the dashboard
+- `/time/days-off`: add/remove holidays and days off (holiday, no work / suspended, leave, or any reason). Stored in `Holiday`, so the projection skips them (rule 10, leave included) and the DTR prints the reason in Remarks; hours logged on such a day still count
 - PWA manifest + icons; mobile layout pass on every page; loading/empty/error states
 - README with screenshots (portfolio-ready even though it's personal)
 - Deploy to Vercel + Neon; run migrations + seed holidays/templates

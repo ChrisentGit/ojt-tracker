@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pencil, Plus, Signature, TriangleAlert } from "lucide-react";
+import { CalendarOff, ChevronLeft, ChevronRight, Pencil, Plus, Signature, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteEntryButton } from "@/components/time/delete-entry-button";
@@ -14,14 +14,15 @@ import {
   formatInManila,
   formatMinutes,
   isDateOnlyString,
-  isoWeekday,
   parseDateOnly,
   toManilaDateString,
   weekStartOf,
 } from "@/lib/dates";
 import { dailyTotals, sumCredited } from "@/lib/hours/compute";
+import { dayKind } from "@/lib/hours/days-off";
 import { DEFAULT_BREAK_MINUTES } from "@/lib/hours/rules";
 import { cn } from "@/lib/utils";
+import { getDaysOffBetween } from "@/server/queries/days-off";
 import { getSettings } from "@/server/queries/settings";
 import { getNeedsFixEntries, getWeekEntries } from "@/server/queries/time";
 
@@ -98,10 +99,11 @@ export default async function TimePage({ searchParams }: Props) {
   const weekEnd = addDaysToDateString(weekStart, 6);
   const isCurrentWeek = weekStart === weekStartOf(today);
 
-  const [settings, entries, needsFix] = await Promise.all([
+  const [settings, entries, needsFix, daysOff] = await Promise.all([
     getSettings(),
     getWeekEntries(weekStart),
     getNeedsFixEntries(),
+    getDaysOffBetween(weekStart, weekEnd),
   ]);
   const workDays = settings?.workDays ?? [1, 2, 3, 4, 5];
   const totals = dailyTotals(
@@ -118,7 +120,7 @@ export default async function TimePage({ searchParams }: Props) {
       date,
       entries: entries.filter((e) => formatDateOnly(e.date) === date),
       total: totals.get(date),
-      isWorkDay: workDays.includes(isoWeekday(date)),
+      kind: dayKind(date, { workDays, daysOff }),
     };
   });
   const weekMinutes = sumCredited(totals.values());
@@ -171,10 +173,16 @@ export default async function TimePage({ searchParams }: Props) {
         </Card>
       )}
 
-      <Button variant="outline" render={<Link href="/time/dtr" />} nativeButton={false}>
-        <Signature />
-        DTR sheets: printed &amp; signed
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" render={<Link href="/time/dtr" />} nativeButton={false}>
+          <Signature />
+          DTR sheets
+        </Button>
+        <Button variant="outline" render={<Link href="/time/days-off" />} nativeButton={false}>
+          <CalendarOff />
+          Days off
+        </Button>
+      </div>
 
       <div className="flex items-center justify-between gap-2">
         <Button
@@ -218,7 +226,7 @@ export default async function TimePage({ searchParams }: Props) {
             key={day.date}
             className={cn(
               "rounded-xl border px-4 py-3",
-              !day.isWorkDay && day.entries.length === 0 && "opacity-60",
+              day.kind.kind !== "work" && day.entries.length === 0 && "opacity-60",
               day.date === today && "border-primary/50",
             )}
           >
@@ -232,9 +240,17 @@ export default async function TimePage({ searchParams }: Props) {
                   {formatMinutes(day.total?.creditedMinutes ?? 0)}
                 </span>
               ) : (
-                <span className="text-sm text-muted-foreground">{day.isWorkDay ? "No entries" : "Day off"}</span>
+                <span className="text-sm text-muted-foreground">
+                  {day.kind.kind === "work" ? "No entries" : day.kind.kind === "rest" ? "Rest day" : "Day off"}
+                </span>
               )}
             </div>
+            {day.kind.kind === "off" && (
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CalendarOff className="size-3.5 shrink-0" />
+                <span className="truncate">{day.kind.reason}</span>
+              </p>
+            )}
             {day.total && day.total.overtimeMinutes > 0 && (
               <p className="text-right text-xs text-muted-foreground">
                 +{formatMinutes(day.total.overtimeMinutes)} over the daily cap (not counted)
