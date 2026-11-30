@@ -1,5 +1,5 @@
 import type { JSONContent } from "@tiptap/react";
-import { ChevronLeft, TriangleAlert } from "lucide-react";
+import { NotebookPen, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,6 +8,8 @@ import { ReportEditor } from "@/components/reports/report-editor";
 import { ReportGenerator } from "@/components/reports/report-generator";
 import { ReportStatusBadge } from "@/components/reports/status-badge";
 import { VersionHistory, type VersionRow } from "@/components/reports/version-history";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatInManila, formatMinutes, parseDateOnly } from "@/lib/dates";
@@ -45,31 +47,19 @@ export default async function ReportWeekPage({ params }: Props) {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-start"
-          render={<Link href="/reports" />}
-          nativeButton={false}
-        >
-          <ChevronLeft />
-          All weeks
-        </Button>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">Week {week.weekNumber}</h1>
-            <p className="text-sm text-muted-foreground">{range}</p>
-          </div>
-          <ReportStatusBadge status={report?.status ?? "NOT_STARTED"} />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/reports", label: "All weeks" }}
+        title={`Week ${week.weekNumber}`}
+        description={range}
+        action={<ReportStatusBadge status={report?.status ?? "NOT_STARTED"} />}
+      />
 
       <Card>
         <CardHeader>
           <CardTitle>Logs this week</CardTitle>
           <CardDescription>
-            {days.length === 1 ? "1 day logged" : `${days.length} days logged`} · {formatMinutes(totalMinutes)} rendered
+            {days.length === 1 ? "1 day logged" : `${days.length} days logged`} ·{" "}
+            <span className="font-mono tracking-tight tabular-nums">{formatMinutes(totalMinutes)}</span> rendered
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -91,13 +81,18 @@ export default async function ReportWeekPage({ params }: Props) {
             </p>
           )}
           {days.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No daily logs this week yet.{" "}
-              <Link href="/logs" className="text-primary underline underline-offset-2">
-                Add a log
-              </Link>{" "}
-              to write this report.
-            </p>
+            <EmptyState
+              variant="inline"
+              icon={NotebookPen}
+              title="No logs this week yet"
+              description="The report is written from your daily logs, so add those first."
+              action={
+                <Button variant="outline" render={<Link href={`/logs?date=${week.weekStart}`} />} nativeButton={false}>
+                  <NotebookPen />
+                  Add a log
+                </Button>
+              }
+            />
           ) : (
             <ul className="divide-y">
               {days.map((day) => (
@@ -105,7 +100,9 @@ export default async function ReportWeekPage({ params }: Props) {
                   <details>
                     <summary className="flex cursor-pointer items-baseline justify-between gap-2 text-sm">
                       <span className="font-medium">{day.weekday}</span>
-                      <span className="text-muted-foreground tabular-nums">{formatMinutes(day.creditedMinutes)}</span>
+                      <span className="font-mono tracking-tight text-muted-foreground tabular-nums">
+                        {formatMinutes(day.creditedMinutes)}
+                      </span>
                     </summary>
                     <div className="mt-2 space-y-1 text-sm whitespace-pre-line text-muted-foreground">
                       <p>{day.tasks}</p>

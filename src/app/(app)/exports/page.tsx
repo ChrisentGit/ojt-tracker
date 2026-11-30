@@ -1,11 +1,23 @@
-import { BookOpen, CalendarCheck, CircleAlert, DatabaseBackup, FileText, Signature } from "lucide-react";
+import {
+  BookOpen,
+  CalendarCheck,
+  CalendarClock,
+  CircleAlert,
+  DatabaseBackup,
+  FilePen,
+  FileText,
+  Signature,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { DownloadLink, exportUrls } from "@/components/exports/download-link";
 import { PaperSizeToggle } from "@/components/exports/paper-size-toggle";
 import { ReportStatusBadge } from "@/components/reports/status-badge";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMinutes } from "@/lib/dates";
 import { PAPER_COOKIE, toPaperSize } from "@/lib/exports/files";
@@ -59,10 +71,7 @@ export default async function ExportsPage() {
 
   return (
     <>
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Exports</h1>
-        <p className="text-sm text-muted-foreground">Printable DTRs, reports, and a backup of everything.</p>
-      </div>
+      <PageHeader title="Exports" description="Printable DTRs, reports, and a backup of everything." />
 
       {missingInfo && (
         <Link
@@ -96,7 +105,7 @@ export default async function ExportsPage() {
         }
       >
         {periods.length === 0 ? (
-          <p className="text-sm text-muted-foreground">DTR periods show up once your OJT starts.</p>
+          <EmptyState variant="inline" icon={CalendarClock} title="No DTR periods yet" description="They show up once your OJT starts." />
         ) : (
           <ul className="divide-y">
             {periods.map((period) => {
@@ -116,8 +125,13 @@ export default async function ExportsPage() {
                       ) : null}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {formatMinutes(period.creditedMinutes)} ·{" "}
-                      {period.workedDays === 1 ? "1 day" : `${period.workedDays} days`}
+                      <span className="font-mono tracking-tight tabular-nums">
+                        {formatMinutes(period.creditedMinutes)}
+                      </span>{" "}
+                      ·{" "}
+                      <span className="whitespace-nowrap">
+                        {period.workedDays === 1 ? "1 day" : `${period.workedDays} days`}
+                      </span>
                     </p>
                   </div>
                   <DownloadLink
@@ -138,13 +152,16 @@ export default async function ExportsPage() {
         description="Each report with a header: your name, company, week number, dates and hours."
       >
         {written.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No reports yet.{" "}
-            <Link href="/reports" className="text-primary underline-offset-4 hover:underline">
-              Write one in Reports
-            </Link>
-            .
-          </p>
+          <EmptyState
+            variant="inline"
+            icon={FilePen}
+            title="No reports yet"
+            action={
+              <Button variant="outline" render={<Link href="/reports" />} nativeButton={false}>
+                Write one in Reports
+              </Button>
+            }
+          />
         ) : (
           <ul className="divide-y">
             {written.map((week) => (

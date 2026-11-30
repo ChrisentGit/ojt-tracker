@@ -2,6 +2,7 @@ import { CalendarCog, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContextForm } from "@/components/settings/context-form";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { contextToFormValues } from "@/lib/validations/context";
@@ -16,7 +17,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+      <PageHeader title="Settings" />
 
       <Card>
         <CardHeader>

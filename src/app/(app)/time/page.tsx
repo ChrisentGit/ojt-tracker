@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Pencil, Plus, Signature, TriangleAlert } fro
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteEntryButton } from "@/components/time/delete-entry-button";
+import { PageHeader } from "@/components/shared/page-header";
 import { EntryFormDialog } from "@/components/time/entry-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,10 +62,10 @@ function EntryRow({ entry, showDate = false }: { entry: TimeEntry; showDate?: bo
             {formatDay(date, { weekday: "short", month: "short", day: "numeric" })}
           </p>
         )}
-        <p className="text-sm font-medium tabular-nums">{timeRange(entry)}</p>
+        <p className="font-mono text-sm font-medium tracking-tight tabular-nums">{timeRange(entry)}</p>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {entry.status === "CLOSED" && entry.minutes !== null && (
-            <span className="font-medium text-foreground">{formatMinutes(entry.minutes)}</span>
+            <span className="font-mono font-medium text-foreground tabular-nums">{formatMinutes(entry.minutes)}</span>
           )}
           {entry.timeOut && entry.breakMinutes > 0 && <span>· {entry.breakMinutes}m break</span>}
           {entry.status === "OPEN" && <Badge>Clocked in</Badge>}
@@ -126,26 +127,28 @@ export default async function TimePage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold tracking-tight">Time</h1>
-        <EntryFormDialog
-          mode="create"
-          values={{
-            date: today,
-            timeIn: "08:00",
-            timeOut: "17:00",
-            breakMinutes: DEFAULT_BREAK_MINUTES,
-            note: "",
-          }}
-          trigger={<Button variant="outline" />}
-          triggerLabel={
-            <>
-              <Plus />
-              Manual entry
-            </>
-          }
-        />
-      </div>
+      <PageHeader
+        title="Time"
+        action={
+          <EntryFormDialog
+            mode="create"
+            values={{
+              date: today,
+              timeIn: "08:00",
+              timeOut: "17:00",
+              breakMinutes: DEFAULT_BREAK_MINUTES,
+              note: "",
+            }}
+            trigger={<Button variant="outline" />}
+            triggerLabel={
+              <>
+                <Plus />
+                Manual entry
+              </>
+            }
+          />
+        }
+      />
 
       {needsFix.length > 0 && (
         <Card className="ring-destructive/30">
@@ -206,7 +209,7 @@ export default async function TimePage({ searchParams }: Props) {
 
       <div className="flex items-baseline justify-between rounded-xl bg-muted/50 px-4 py-3">
         <span className="text-sm text-muted-foreground">Week total</span>
-        <span className="text-lg font-semibold tabular-nums">{formatMinutes(weekMinutes)}</span>
+        <span className="font-mono text-lg font-semibold tracking-tight tabular-nums">{formatMinutes(weekMinutes)}</span>
       </div>
 
       <ol className="flex flex-col gap-3">
@@ -224,13 +227,13 @@ export default async function TimePage({ searchParams }: Props) {
                 {formatDay(day.date, { weekday: "short", month: "short", day: "numeric" })}
                 {day.date === today && <span className="ml-2 text-xs text-primary">Today</span>}
               </h2>
-              <span className="text-sm tabular-nums text-muted-foreground">
-                {day.entries.length > 0
-                  ? formatMinutes(day.total?.creditedMinutes ?? 0)
-                  : day.isWorkDay
-                    ? "No entries"
-                    : "Day off"}
-              </span>
+              {day.entries.length > 0 ? (
+                <span className="font-mono text-sm tracking-tight text-muted-foreground tabular-nums">
+                  {formatMinutes(day.total?.creditedMinutes ?? 0)}
+                </span>
+              ) : (
+                <span className="text-sm text-muted-foreground">{day.isWorkDay ? "No entries" : "Day off"}</span>
+              )}
             </div>
             {day.total && day.total.overtimeMinutes > 0 && (
               <p className="text-right text-xs text-muted-foreground">

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LogCalendar } from "@/components/logs/log-calendar";
 import { LogForm } from "@/components/logs/log-form";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMinutes, isDateOnlyString, parseDateOnly, toManilaDateString } from "@/lib/dates";
@@ -38,7 +39,7 @@ export default async function LogsPage({ searchParams }: Props) {
 
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">Daily logs</h1>
+      <PageHeader title="Daily logs" />
 
       {missing.length > 0 && (
         <Card className="ring-destructive/30">
@@ -57,7 +58,7 @@ export default async function LogsPage({ searchParams }: Props) {
                     href={`/logs?date=${d}`}
                     scroll={false}
                     aria-current={d === date ? "date" : undefined}
-                    className="inline-flex h-8 items-center rounded-lg border px-2.5 text-sm hover:bg-muted aria-[current=date]:border-primary aria-[current=date]:bg-muted"
+                    className="inline-flex h-8 items-center pointer-coarse:h-11 rounded-lg border px-2.5 text-sm hover:bg-muted aria-[current=date]:border-primary aria-[current=date]:bg-muted"
                   >
                     {formatDay(d, { weekday: "short", month: "short", day: "numeric" })}
                   </Link>
@@ -78,7 +79,14 @@ export default async function LogsPage({ searchParams }: Props) {
               {date === today && <span className="ml-2 text-sm font-normal text-primary">Today</span>}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {day.entryCount > 0 ? `${formatMinutes(day.creditedMinutes)} rendered` : "No time entries this day"}
+              {day.entryCount > 0 ? (
+                <>
+                  <span className="font-mono tracking-tight tabular-nums">{formatMinutes(day.creditedMinutes)}</span>{" "}
+                  rendered
+                </>
+              ) : (
+                "No time entries this day"
+              )}
             </p>
           </div>
           {log ? <Badge variant="secondary">Logged</Badge> : <Badge variant="outline">Not logged</Badge>}

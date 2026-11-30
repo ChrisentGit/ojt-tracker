@@ -1,10 +1,10 @@
-import { ChevronLeft } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { DownloadLink, exportUrls } from "@/components/exports/download-link";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { DtrMarks } from "@/components/time/dtr-marks";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { formatDateOnlyLabel, formatInManila, formatMinutes } from "@/lib/dates";
 import { formatDtrPeriod } from "@/lib/reports/dtr-periods";
 import { formatWeekRange } from "@/lib/reports/weeks";
@@ -21,31 +21,18 @@ export default async function DtrPage() {
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Back to time"
-          render={<Link href="/time" />}
-          nativeButton={false}
-        >
-          <ChevronLeft />
-        </Button>
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">DTR sheets</h1>
-          <p className="text-sm text-muted-foreground">
-            {data.type === "MONTHLY" ? "One sheet per month" : "One sheet per half-month"}. Download,
-            print, then tick each one once your supervisor signs it.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/time", label: "Time" }}
+        title="DTR sheets"
+        description={`${data.type === "MONTHLY" ? "One sheet per month" : "One sheet per half-month"}. Download, print, then tick each one once your supervisor signs it.`}
+      />
 
       {periods.length === 0 ? (
-        <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-          Your OJT starts on{" "}
-          {formatDateOnlyLabel(ojt.range.ojtStartDate, { dateStyle: "long" })}. DTR periods show up
-          here once it starts.
-        </p>
+        <EmptyState
+          icon={CalendarClock}
+          title="No DTR sheets yet"
+          description={`Your OJT starts on ${formatDateOnlyLabel(ojt.range.ojtStartDate, { dateStyle: "long" })}. DTR periods show up here once it starts.`}
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {periods.map((period) => {
@@ -63,8 +50,13 @@ export default async function DtrPage() {
                     <h2 className="font-medium">{label}</h2>
                     <p className="text-sm text-muted-foreground">
                       {data.type === "MONTHLY" && `${formatWeekRange(period.start, period.end)} · `}
-                      {formatMinutes(period.creditedMinutes)} ·{" "}
-                      {period.workedDays === 1 ? "1 day" : `${period.workedDays} days`}
+                      <span className="font-mono tracking-tight tabular-nums">
+                        {formatMinutes(period.creditedMinutes)}
+                      </span>{" "}
+                      ·{" "}
+                      <span className="whitespace-nowrap">
+                        {period.workedDays === 1 ? "1 day" : `${period.workedDays} days`}
+                      </span>
                     </p>
                   </div>
                   {period.signedAt ? (

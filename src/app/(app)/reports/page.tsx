@@ -1,9 +1,11 @@
-import { ChevronRight, Download } from "lucide-react";
+import { ChevronRight, Download, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReportDeadlineBadge, ReportStatusBadge } from "@/components/reports/status-badge";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { formatDateOnlyLabel, parseDateOnly } from "@/lib/dates";
+import { formatDateOnlyLabel } from "@/lib/dates";
 import { formatWeekRange } from "@/lib/reports/weeks";
 import { cn } from "@/lib/utils";
 import { getReportWeeks } from "@/server/queries/reports";
@@ -16,20 +18,22 @@ export default async function ReportsPage() {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold tracking-tight">Weekly reports</h1>
-        <Button variant="outline" size="sm" render={<Link href="/exports" />} nativeButton={false}>
-          <Download />
-          Exports
-        </Button>
-      </div>
+      <PageHeader
+        title="Weekly reports"
+        action={
+          <Button variant="outline" size="sm" render={<Link href="/exports" />} nativeButton={false}>
+            <Download />
+            Exports
+          </Button>
+        }
+      />
 
       {data.weeks.length === 0 ? (
-        <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-          Your OJT starts on{" "}
-          {parseDateOnly(data.startDate).toLocaleDateString("en-PH", { dateStyle: "long", timeZone: "UTC" })}.
-          Weeks show up here once it starts.
-        </p>
+        <EmptyState
+          icon={FileText}
+          title="No weeks yet"
+          description={`Your OJT starts on ${formatDateOnlyLabel(data.startDate, { dateStyle: "long" })}. Weeks show up here once it starts.`}
+        />
       ) : (
         <ul className="flex flex-col gap-2">
           {data.weeks.map((week) => (

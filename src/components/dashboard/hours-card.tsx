@@ -62,7 +62,7 @@ export function HoursCard({ summary }: { summary: HoursSummary }) {
               <span className="font-mono font-medium text-foreground tabular-nums">
                 {formatMinutes(summary.renderedMinutes)}
               </span>{" "}
-              of {formatMinutes(summary.requiredMinutes)}
+              of <span className="font-mono tabular-nums">{formatMinutes(summary.requiredMinutes)}</span>
             </p>
           </div>
           {/* Meter: the track is a lighter step of the fill's hue. */}
