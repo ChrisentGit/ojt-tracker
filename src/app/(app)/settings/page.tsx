@@ -1,4 +1,4 @@
-import { CalendarCog, Download } from "lucide-react";
+import { CalendarCog, Download, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContextForm } from "@/components/settings/context-form";
@@ -6,13 +6,18 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { contextToFormValues } from "@/lib/validations/context";
+import { getChecklist } from "@/server/queries/checklist";
 import { getToolSuggestions } from "@/server/queries/logs";
 import { getSettings } from "@/server/queries/settings";
 
 export const metadata: Metadata = { title: "Settings · OJT Tracker" };
 
 export default async function SettingsPage() {
-  const [settings, toolSuggestions] = await Promise.all([getSettings(), getToolSuggestions()]);
+  const [settings, toolSuggestions, checklist] = await Promise.all([
+    getSettings(),
+    getToolSuggestions(),
+    getChecklist(),
+  ]);
   if (!settings) return null; // the layout already redirects to /setup
 
   return (
@@ -43,6 +48,23 @@ export default async function SettingsPage() {
           <Button variant="outline" className="w-full" render={<Link href="/setup" />} nativeButton={false}>
             <CalendarCog />
             Edit in setup wizard
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Requirements checklist</CardTitle>
+          <CardDescription>
+            {checklist.progress.total === 0
+              ? "MOA, medical certificate, evaluation and other documents."
+              : `${checklist.progress.done} of ${checklist.progress.total} done. MOA, medical certificate, evaluation and other documents.`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="outline" className="w-full" render={<Link href="/checklist" />} nativeButton={false}>
+            <ListChecks />
+            Open checklist
           </Button>
         </CardContent>
       </Card>

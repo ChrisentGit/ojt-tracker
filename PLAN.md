@@ -34,7 +34,7 @@ There are no other users. No supervisor/coordinator accounts and no approval wor
 ### After MVP (Sprints 6–8)
 - **Report tracker + reminders:** each week's report status and due date, overdue warnings, missing-log warnings, unsigned DTR warnings, optional email reminder
 - Exports: monthly DTR PDF, weekly report PDF/DOCX, full end-of-OJT narrative compilation
-- Requirements checklist (MOA, endorsement letter, waiver, medical certificate, evaluation, certificate of completion…) with optional file attachments
+- Requirements checklist (MOA, endorsement letter, waiver, medical certificate, evaluation, certificate of completion…) with optional links to the files (Google Drive etc.)
 - PWA install, mobile polish, deploy
 
 ---
@@ -387,7 +387,7 @@ Each sprint ends with: a working app, passing `npm run lint`, `npm run typecheck
 - **Done when:** the files download and print cleanly on A4/Letter.
 
 ### Sprint 8 — Checklist, PWA, deploy
-- `/checklist`: requirements with due dates, done toggle, optional file upload
+- `/checklist`: requirements with due dates, done toggle, optional file link (pasted, not uploaded); "due soon" = within 7 days; overdue items show on the checklist only, not the dashboard
 - PWA manifest + icons; mobile layout pass on every page; loading/empty/error states
 - README with screenshots (portfolio-ready even though it's personal)
 - Deploy to Vercel + Neon; run migrations + seed holidays/templates
