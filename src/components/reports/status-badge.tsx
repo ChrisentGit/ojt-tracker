@@ -17,7 +17,7 @@ export function ReportDeadlineBadge({ deadline }: { deadline: ReportDeadline }) 
   if (deadline === "overdue") return <Badge variant="destructive">Overdue</Badge>;
   if (deadline === "due_soon") {
     return (
-      <Badge className="bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
+      <Badge variant="warning">
         Due soon
       </Badge>
     );

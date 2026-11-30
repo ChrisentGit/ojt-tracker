@@ -23,7 +23,7 @@ const ICONS: Record<AttentionKind, LucideIcon> = {
 
 const TONES: Record<AttentionItem["tone"], string> = {
   urgent: "text-destructive",
-  warning: "text-amber-600 dark:text-amber-400",
+  warning: "text-warning",
   info: "text-muted-foreground",
 };
 
@@ -46,7 +46,7 @@ export function AttentionPanel({ items }: { items: AttentionItem[] }) {
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           Needs attention
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums">
+          <span className="rounded-full bg-warning/15 px-2 py-0.5 font-mono text-xs font-semibold text-warning tabular-nums">
             {items.length}
           </span>
         </CardTitle>

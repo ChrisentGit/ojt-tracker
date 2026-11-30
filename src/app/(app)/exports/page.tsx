@@ -67,9 +67,9 @@ export default async function ExportsPage() {
       {missingInfo && (
         <Link
           href="/setup"
-          className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm"
+          className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/5 p-3 text-sm"
         >
-          <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
           <span>
             <span className="font-medium">Add your name, school and course.</span>{" "}
             <span className="text-muted-foreground">

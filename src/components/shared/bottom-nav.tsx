@@ -17,7 +17,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <ul className="mx-auto flex max-w-md">
         {LINKS.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -27,11 +27,19 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 py-2 text-xs text-muted-foreground",
+                  "relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] text-muted-foreground transition-colors",
                   active && "font-medium text-foreground",
                 )}
               >
-                <Icon className="size-5" />
+                {/* The active tab gets a primary bar along the top edge, like a lit indicator. */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-primary opacity-0 transition-opacity",
+                    active && "opacity-100",
+                  )}
+                />
+                <Icon className={cn("size-5", active && "text-primary")} />
                 {label}
               </Link>
             </li>
