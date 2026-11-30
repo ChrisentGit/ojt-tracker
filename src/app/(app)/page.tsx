@@ -5,7 +5,6 @@ import { ClockCard } from "@/components/dashboard/clock-card";
 import { HoursCard } from "@/components/dashboard/hours-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatInManila } from "@/lib/dates";
 import { getAttentionItems } from "@/server/queries/attention";
 import { getHoursSummary } from "@/server/queries/hours";
 import { getSettings } from "@/server/queries/settings";
@@ -23,7 +22,6 @@ export default async function DashboardPage() {
   ]);
   if (!settings || !hours) return null; // the layout already redirects to /setup
 
-  const now = formatInManila(new Date(), "EEE, MMM d, yyyy · h:mm a");
   // @db.Date values are midnight UTC; format them in UTC so the calendar date doesn't shift.
   const formatDate = (date: Date) =>
     date.toLocaleDateString("en-PH", { dateStyle: "medium", timeZone: "UTC" });
@@ -41,8 +39,6 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">Manila time: {now}</p>
-
       <ClockCard
         openSince={openEntry ? openEntry.timeIn.toISOString() : null}
         needsFixCount={needsFix.length}

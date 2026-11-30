@@ -2,6 +2,7 @@ import { PartyPopper } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMinutes, parseDateOnly } from "@/lib/dates";
 import type { HoursSummary } from "@/lib/hours/summary";
+import { cn } from "@/lib/utils";
 
 /** `yyyy-MM-dd` → "Tue, May 18, 2027" (UTC, because date-only values are midnight UTC). */
 function formatDay(value: string) {
@@ -14,11 +15,12 @@ function formatDay(value: string) {
   });
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+/** `mono` is for durations (they line up as numbers); dates read better in the text face. */
+function Stat({ label, value, hint, mono = false }: { label: string; value: string; hint?: string; mono?: boolean }) {
   return (
     <div className="space-y-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-base font-semibold tabular-nums">{value}</dd>
+      <dd className={cn("text-base font-semibold tabular-nums", mono && "font-mono tracking-tight")}>{value}</dd>
       {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
     </div>
   );
@@ -52,9 +54,12 @@ export function HoursCard({ summary }: { summary: HoursSummary }) {
       <CardContent className="flex flex-col gap-4">
         <div>
           <div className="flex items-baseline justify-between gap-2">
-            <p className="text-5xl font-semibold tracking-tight tabular-nums">{summary.percent}%</p>
+            <p className="font-mono text-5xl leading-none font-semibold tracking-tighter tabular-nums">
+              {summary.percent}
+              <span className="text-2xl text-muted-foreground">%</span>
+            </p>
             <p className="text-right text-sm text-muted-foreground">
-              <span className="font-medium text-foreground tabular-nums">
+              <span className="font-mono font-medium text-foreground tabular-nums">
                 {formatMinutes(summary.renderedMinutes)}
               </span>{" "}
               of {formatMinutes(summary.requiredMinutes)}
@@ -68,7 +73,7 @@ export function HoursCard({ summary }: { summary: HoursSummary }) {
             aria-valuemax={100}
             aria-valuenow={summary.percent}
             aria-valuetext={`${summary.percent}%, ${formatMinutes(summary.renderedMinutes)} of ${formatMinutes(summary.requiredMinutes)}`}
-            className="mt-3 h-2.5 overflow-hidden rounded-full bg-primary/15"
+            className="mt-4 h-3 overflow-hidden rounded-full bg-primary/15"
           >
             <div
               className="h-full rounded-full bg-primary transition-[width]"
@@ -78,8 +83,8 @@ export function HoursCard({ summary }: { summary: HoursSummary }) {
         </div>
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <Stat label="Remaining" value={formatMinutes(summary.remainingMinutes)} />
-          <Stat label="This week" value={formatMinutes(summary.weekMinutes)} />
+          <Stat label="Remaining" value={formatMinutes(summary.remainingMinutes)} mono />
+          <Stat label="This week" value={formatMinutes(summary.weekMinutes)} mono />
           <div className="col-span-2">
             <Stat label="Projected finish" value={finish.value} hint={finish.hint} />
           </div>

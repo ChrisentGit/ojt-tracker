@@ -1,16 +1,16 @@
 "use client";
 
-import { Clock, LogIn, LogOut, TriangleAlert } from "lucide-react";
+import { LogIn, LogOut, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { formatInManila, formatMinutes } from "@/lib/dates";
 import { DEFAULT_BREAK_MINUTES } from "@/lib/hours/rules";
+import { cn } from "@/lib/utils";
 import { clockIn, clockOut } from "@/server/actions/time";
 
 type Props = {
@@ -37,6 +37,7 @@ function useNow() {
   return now;
 }
 
+/** The punch clock: the one loud element in the app. Shows Manila time when off, elapsed time when on. */
 export function ClockCard({ openSince, needsFixCount }: Props) {
   const router = useRouter();
   const now = useNow();
@@ -56,7 +57,7 @@ export function ClockCard({ openSince, needsFixCount }: Props) {
       const result = await clockOut({ breakMinutes: Number(breakMinutes) });
       if (!result.ok) toast.error(result.error);
       else
-        toast.success(`Clocked out · ${formatMinutes(result.data.minutes)}`, {
+        toast.success(`Clocked out: ${formatMinutes(result.data.minutes)}`, {
           description: "Write today's log while it's fresh.",
           action: { label: "Log today", onClick: () => router.push("/logs") },
           duration: 10_000,
@@ -65,6 +66,7 @@ export function ClockCard({ openSince, needsFixCount }: Props) {
   }
 
   const since = openSince ? new Date(openSince) : null;
+  const today = now === null ? null : new Date(now);
 
   return (
     <>
@@ -85,60 +87,84 @@ export function ClockCard({ openSince, needsFixCount }: Props) {
         </Link>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Clock className="size-4" />
-            {since ? "Clocked in" : "Not clocked in"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {since ? (
-            <>
-              <div className="text-center">
-                <p className="font-mono text-4xl font-semibold tabular-nums" aria-live="off">
-                  {now === null ? "--:--:--" : formatElapsed(now - since.getTime())}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  since {formatInManila(since, "h:mm a")}
-                </p>
-              </div>
-              <Field>
-                <FieldLabel htmlFor="breakMinutes">Break (minutes)</FieldLabel>
-                <Input
-                  id="breakMinutes"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={720}
-                  value={breakMinutes}
-                  onChange={(event) => setBreakMinutes(event.target.value)}
-                />
-              </Field>
-              <Button
-                size="lg"
-                variant="destructive"
-                className="h-12 w-full text-base"
-                onClick={handleClockOut}
-                disabled={isPending}
-              >
-                <LogOut />
-                {isPending ? "Clocking out…" : "Clock out"}
-              </Button>
-            </>
-          ) : (
-            <Button
-              size="lg"
-              className="h-12 w-full text-base"
-              onClick={handleClockIn}
-              disabled={isPending}
+      <section
+        aria-label={since ? "Clocked in" : "Not clocked in"}
+        className={cn(
+          "flex flex-col gap-5 rounded-2xl border bg-card p-5",
+          since && "border-primary/40",
+        )}
+      >
+        <div className="flex items-center justify-between text-sm">
+          <span className="flex items-center gap-2 font-medium">
+            <span className="relative flex size-2.5" aria-hidden>
+              {since && (
+                <span className="absolute inline-flex size-full rounded-full bg-primary opacity-60 motion-safe:animate-ping" />
+              )}
+              <span
+                className={cn(
+                  "relative inline-flex size-2.5 rounded-full",
+                  since ? "bg-primary" : "border border-muted-foreground",
+                )}
+              />
+            </span>
+            {since ? "On the clock" : "Off the clock"}
+          </span>
+          <span className="text-muted-foreground">
+            {today ? formatInManila(today, "EEE, MMM d") : " "}
+          </span>
+        </div>
+
+        {since ? (
+          <div>
+            <p
+              className="font-mono text-[3.75rem] leading-none font-semibold tracking-tighter text-primary tabular-nums"
+              aria-live="off"
             >
-              <LogIn />
-              {isPending ? "Clocking in…" : "Clock in"}
+              {now === null ? "--:--:--" : formatElapsed(now - since.getTime())}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Started {formatInManila(since, "h:mm a")}
+            </p>
+          </div>
+        ) : (
+          <div>
+            <p className="font-mono text-[3.75rem] leading-none font-semibold tracking-tighter tabular-nums">
+              {today ? formatInManila(today, "h:mm") : "--:--"}
+              <span className="ml-2 text-2xl tracking-normal text-muted-foreground">
+                {today ? formatInManila(today, "a") : ""}
+              </span>
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">Manila time</p>
+          </div>
+        )}
+
+        {since ? (
+          <div className="flex items-end gap-3">
+            <Field className="w-28 shrink-0">
+              <FieldLabel htmlFor="breakMinutes">Break (min)</FieldLabel>
+              <Input
+                id="breakMinutes"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={720}
+                className="h-12 font-mono text-base"
+                value={breakMinutes}
+                onChange={(event) => setBreakMinutes(event.target.value)}
+              />
+            </Field>
+            <Button size="lg" className="h-12 flex-1 text-base" onClick={handleClockOut} disabled={isPending}>
+              <LogOut />
+              {isPending ? "Clocking out…" : "Clock out"}
             </Button>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        ) : (
+          <Button size="lg" className="h-12 w-full text-base" onClick={handleClockIn} disabled={isPending}>
+            <LogIn />
+            {isPending ? "Clocking in…" : "Clock in"}
+          </Button>
+        )}
+      </section>
     </>
   );
 }
